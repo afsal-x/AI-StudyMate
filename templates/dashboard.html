@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Dashboard | AI StudyMate</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: Inter, Arial, sans-serif; }
+body { min-height: 100vh; color: #f7f7ff; background: #070811; }
+.bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+      background: radial-gradient(circle at 8% 0%, rgba(108,76,255,.25), transparent 32%),
+                  radial-gradient(circle at 100% 100%, rgba(0,200,255,.13), transparent 30%); }
+nav { display:flex; align-items:center; justify-content:space-between; padding:20px 6%;
+      border-bottom:1px solid rgba(255,255,255,.08); background:rgba(7,8,17,.65); }
+.logo { font-weight:800; letter-spacing:1px; color:#b3a4ff; }
+.nav-actions { display:flex; gap:12px; align-items:center; color:#a6a9be; font-size:14px; }
+.logout { color:white; text-decoration:none; border:1px solid rgba(255,255,255,.13);
+          background:rgba(255,255,255,.06); padding:10px 16px; border-radius:10px; }
+main { max-width:1150px; margin:0 auto; padding:42px 24px 70px; }
+.eyebrow { color:#a997ff; font-size:12px; font-weight:800; letter-spacing:2px; text-transform:uppercase; margin-bottom:12px; }
+h1 { font-size:clamp(30px,4vw,44px); letter-spacing:-1.5px; margin-bottom:10px; }
+h1 span { background:linear-gradient(100deg,#b5a5ff,#43d8ff); color:transparent; background-clip:text; -webkit-background-clip:text; }
+.subtitle { color:#9297af; line-height:1.7; margin-bottom:30px; }
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.panel { background:rgba(18,19,34,.82); border:1px solid rgba(255,255,255,.09); border-radius:18px; padding:23px; }
+.panel h2 { font-size:16px; margin-bottom:9px; }
+.panel p { color:#969bb2; font-size:13px; line-height:1.65; }
+.icon { width:40px; height:40px; display:grid; place-items:center; border-radius:12px;
+        background:rgba(116,88,255,.15); color:#b3a2ff; margin-bottom:17px; font-size:18px; }
+.section-title { margin:34px 0 16px; font-size:20px; }
+.progress-line { height:8px; background:rgba(255,255,255,.08); border-radius:20px; margin-top:15px; overflow:hidden; }
+.progress-fill { width:0; height:100%; background:linear-gradient(90deg,#7558ff,#32cfff); border-radius:20px; }
+.notice { margin-top:20px; padding:15px 17px; border:1px solid rgba(125,101,255,.2); border-radius:13px;
+          background:rgba(108,82,255,.07); color:#aeb2c9; font-size:13px; line-height:1.6; }
+@media(max-width:760px) { .grid { grid-template-columns:1fr; } nav { padding:18px 5%; } main { padding:32px 5%; } .nav-actions .email { display:none; } }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<nav>
+  <div class="logo">✦ AI STUDYMATE</div>
+  <div class="nav-actions">
+    <span class="email">{{ student_email }}</span>
+    <a class="logout" href="{{ url_for('logout') }}">Logout ↗</a>
+  </div>
+</nav>
+<main>
+  <div class="eyebrow">Your learning space</div>
+  <h1>Welcome back, <span>{{ student_name }}</span>!</h1>
+  <p class="subtitle">Your study journey starts here. Plan your time, focus on your goals, and keep moving forward.</p>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="icon">▦</div>
+      <h2>My Subjects</h2>
+      <p>Manage your subjects in one place. You currently have {{ subject_count }} subject(s) saved.</p>
+      <p style="margin-top:16px"><a class="logout" href="{{ url_for('subjects') }}">Manage Subjects →</a></p>
+    </section>
+    <section class="panel">
+      <div class="icon">◷</div>
+      <h2>Study Planner</h2>
+      <p>Schedule study sessions by subject, date, time, duration, and priority.</p>
+      <p style="margin-top:16px"><a class="logout" href="{{ url_for('study_planner') }}">Open Study Planner →</a></p>
+    </section>
+    <section class="panel">
+      <div class="icon">✓</div>
+      <h2>Today's Tasks</h2>
+      <p>Create tasks, choose priorities, and track what you have completed.</p>
+      <p style="margin-top:16px"><a class="logout" href="{{ url_for('daily_tasks') }}">Manage Tasks →</a></p>
+    </section>
+    <section class="panel">
+      <div class="icon">✦</div>
+      <h2>AI Study Plan</h2>
+      <p>Build a personalized weekly timetable from your subjects, available study time, and priority.</p>
+      <p style="margin-top:16px"><a class="logout" href="{{ url_for('ai_study_plan') }}">Generate Study Plan →</a></p>
+    </section>
+    <section class="panel">
+      <div class="icon">🤖</div>
+      <h2>AI Study Assistant</h2>
+      <p>Ask questions, get simple explanations, examples, revision help, and practice questions.</p>
+      <p style="margin-top:16px"><a class="logout" href="{{ url_for('ai_assistant') }}">Chat with AI →</a></p>
+    </section>
+  </div>
+
+  <h2 class="section-title">Your progress</h2>
+  <section class="panel">
+    <h2>Study progress</h2>
+    <p>{{ completed_count }} of {{ total_tasks }} tasks completed ({{ progress_percent }}%). You have {{ study_session_count }} planned study session(s).</p>
+    <div class="progress-line"><div class="progress-fill" style="width:{{ progress_percent }}%"></div></div>
+  </section>
+  <div class="notice">You're signed in securely. Your dashboard is available only while your login session is active.</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register | AI StudyMate</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0; min-height: 100vh; padding: 24px;
+    display: grid; place-items: center;
+    background: #070811; color: white;
+    font-family: Inter, Arial, sans-serif;
+}
+.card {
+    width: 100%; max-width: 430px; padding: 34px;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 22px; background: #111220;
+    box-shadow: 0 25px 70px rgba(0,0,0,.4);
+}
+h1 { margin: 0 0 8px; font-size: 27px; }
+p { color: #969ab1; line-height: 1.6; font-size: 13px; }
+label { display: block; margin: 17px 0 8px; color: #c2c4d1; font-size: 13px; }
+input {
+    width: 100%; padding: 13px; border-radius: 10px;
+    border: 1px solid #303147; background: #0b0c18; color: white;
+}
+button {
+    width: 100%; margin-top: 22px; padding: 14px;
+    border: 0; border-radius: 10px; color: white;
+    font-weight: 700; cursor: pointer;
+    background: linear-gradient(135deg, #7255ff, #278bff);
+}
+.notice { color: #ff9b9b; }
+a { color: #a99aff; text-decoration: none; }
+.back { display: block; text-align: center; margin-top: 20px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="card">
+    <h1>Create your account</h1>
+    <p>Register to start using AI StudyMate.</p>
+    {% if error %}<p class="notice">{{ error }}</p>{% endif %}
+    <form action="/register" method="POST">
+        <label for="name">Full name</label>
+        <input id="name" type="text" name="name" maxlength="100" required>
+        <label for="email">Email address</label>
+        <input id="email" type="email" name="email" maxlength="150" autocomplete="email" required>
+        <label for="password">Password (minimum 8 characters)</label>
+        <input id="password" type="password" name="password" minlength="8" autocomplete="new-password" required>
+        <button type="submit">Create Account</button>
+    </form>
+    <a class="back" href="/login">Already have an account? Sign in</a>
+    <a class="back" href="/">← Back to AI StudyMate</a>
+</div>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edit Task | AI StudyMate</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Inter,Arial,sans-serif}body{min-height:100vh;background:#070811;color:#f7f7ff}
+.bg{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 8% 0%,rgba(108,76,255,.23),transparent 32%),radial-gradient(circle at 100% 100%,rgba(0,200,255,.12),transparent 30%)}
+nav{display:flex;justify-content:space-between;align-items:center;padding:20px 6%;border-bottom:1px solid rgba(255,255,255,.08)}.logo{color:#b3a4ff;font-weight:800;letter-spacing:1px}
+nav a,.button{display:inline-block;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.06);padding:10px 15px;border-radius:10px;font-size:14px}
+main{max-width:850px;margin:auto;padding:42px 24px 70px}.eyebrow{color:#a997ff;font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;margin-bottom:12px}h1{font-size:clamp(30px,4vw,42px);margin-bottom:10px;letter-spacing:-1px}.subtitle{color:#9297af;line-height:1.7;margin-bottom:26px}
+.panel{background:rgba(18,19,34,.88);border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:24px;margin-bottom:18px}label{display:block;color:#b8bbcd;font-size:13px;margin-bottom:8px}input,select,textarea{width:100%;padding:12px 13px;border-radius:10px;border:1px solid #303147;background:#0b0c18;color:white;outline:none}textarea{resize:vertical;min-height:90px}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.field{min-width:0}.full{grid-column:1/-1}.button{border:0;background:linear-gradient(135deg,#7255ff,#278bff);font-weight:700;cursor:pointer}.form-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}.cancel{color:#b9bbcd;text-decoration:none;padding:10px 15px}.notice{padding:12px 14px;border-radius:10px;margin-bottom:16px;background:rgba(108,82,255,.08);color:#b8bbd1;font-size:13px}.error{color:#ffaaaa}@media(max-width:650px){main{padding:30px 5%}.form-grid{grid-template-columns:1fr}.full{grid-column:auto}}
+</style></head><body><div class="bg"></div>
+<nav><div class="logo">✦ AI STUDYMATE</div><a href="{{ url_for('daily_tasks') }}">← Daily Tasks</a></nav>
+<main><div class="eyebrow">Keep your plan up to date</div><h1>Edit task</h1><p class="subtitle">Update the task details and save your changes.</p>
+{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+<section class="panel"><form method="POST" action="{{ url_for('edit_task', task_id=task.id) }}"><div class="form-grid">
+<div class="field full"><label for="title">Task title</label><input id="title" name="title" maxlength="150" value="{{ task.title }}" required></div>
+<div class="field"><label for="subject_id">Subject (optional)</label><select id="subject_id" name="subject_id"><option value="">No subject selected</option>{% for subject in subjects %}<option value="{{ subject.id }}" {% if task.subject_id == subject.id %}selected{% endif %}>{{ subject.subject_name }}</option>{% endfor %}</select></div>
+<div class="field"><label for="due_date">Due date</label><input id="due_date" type="date" name="due_date" value="{{ task.due_date }}" required></div>
+<div class="field"><label for="priority">Priority</label><select id="priority" name="priority"><option {% if task.priority == 'High' %}selected{% endif %}>High</option><option {% if task.priority == 'Medium' %}selected{% endif %}>Medium</option><option {% if task.priority == 'Low' %}selected{% endif %}>Low</option></select></div>
+<div class="field full"><label for="notes">Notes (optional)</label><textarea id="notes" name="notes" maxlength="500">{{ task.notes or '' }}</textarea></div>
+</div><div class="form-actions"><button class="button" type="submit">Save Changes</button><a class="cancel" href="{{ url_for('daily_tasks') }}">Cancel</a></div></form></section></main></body></html>

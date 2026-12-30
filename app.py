@@ -1,2686 +1,26 @@
-from flask import Flask, render_template_string
+from flask import Flask, render_template, request, redirect, url_for, session
+import mysql.connector
+import os
+import json
+import urllib.request
+import urllib.error
+from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
-
-HOME_PAGE = """
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>AI StudyMate | Smart Study Planner</title>
-
-<style>
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: Inter, Arial, sans-serif;
-}
-
-body {
-    background: #070811;
-    color: white;
-    overflow-x: hidden;
-}
-
-
-/* =========================
-   BACKGROUND
-========================= */
-
-.bg {
-    position: fixed;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: -2;
-}
-
-.glow {
-    position: absolute;
-    width: 500px;
-    height: 500px;
-    border-radius: 50%;
-    filter: blur(120px);
-    opacity: .25;
-}
-
-.glow.one {
-    background: #6c4cff;
-    top: -200px;
-    left: -150px;
-}
-
-.glow.two {
-    background: #00c8ff;
-    right: -200px;
-    top: 250px;
-}
-
-.glow.three {
-    background: #8b5cf6;
-    left: 40%;
-    bottom: -300px;
-}
-
-.grid {
-    position: absolute;
-    inset: 0;
-
-    background-image:
-        linear-gradient(
-            rgba(255,255,255,.025) 1px,
-            transparent 1px
-        ),
-        linear-gradient(
-            90deg,
-            rgba(255,255,255,.025) 1px,
-            transparent 1px
-        );
-
-    background-size: 55px 55px;
-
-    mask-image:
-        linear-gradient(
-            to bottom,
-            black,
-            transparent 85%
-        );
-}
-
-
-/* =========================
-   NAVBAR
-========================= */
-
-nav {
-    width: 100%;
-    height: 78px;
-
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-
-    padding: 0 7%;
-
-    border-bottom:
-        1px solid rgba(255,255,255,.06);
-
-    background:
-        rgba(7,8,17,.55);
-
-    backdrop-filter: blur(18px);
-
-    position: relative;
-    z-index: 10;
-}
-
-
-/* LOGO */
-
-.logo {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-
-    font-size: 20px;
-    font-weight: 800;
-
-    letter-spacing: .4px;
-}
-
-
-/* BOOK LOGO */
-
-.logo-icon {
-    width: 40px;
-    height: 40px;
-
-    border-radius: 12px;
-
-    display: grid;
-    place-items: center;
-
-    background:
-        linear-gradient(
-            135deg,
-            #7657ff,
-            #16c7ff
-        );
-
-    box-shadow:
-        0 0 30px
-        rgba(106,81,255,.45);
-
-    position: relative;
-
-    overflow: hidden;
-}
-
-
-/* Open Book */
-
-.book {
-    position: relative;
-
-    width: 25px;
-    height: 19px;
-
-    display: flex;
-
-    filter:
-        drop-shadow(
-            0 2px 4px
-            rgba(0,0,0,.25)
-        );
-}
-
-
-/* LEFT PAGE */
-
-.book-left {
-    width: 13px;
-    height: 18px;
-
-    background: #ffffff;
-
-    border-radius:
-        4px 1px 2px 5px;
-
-    transform:
-        skewY(5deg);
-
-    position: relative;
-}
-
-
-/* RIGHT PAGE */
-
-.book-right {
-    width: 13px;
-    height: 18px;
-
-    background: #e9e7ff;
-
-    border-radius:
-        1px 4px 5px 2px;
-
-    transform:
-        skewY(-5deg);
-
-    position: relative;
-}
-
-
-/* BOOK CENTER */
-
-.book-center {
-    position: absolute;
-
-    left: 50%;
-    top: 2px;
-
-    width: 2px;
-    height: 16px;
-
-    background:
-        #7661dc;
-
-    transform:
-        translateX(-50%);
-
-    z-index: 2;
-}
-
-
-/* BOOK LINES */
-
-.book-left::after,
-.book-right::after {
-    content: "";
-
-    position: absolute;
-
-    left: 3px;
-    right: 3px;
-
-    top: 5px;
-
-    height: 2px;
-
-    background:
-        rgba(118,97,220,.25);
-
-    box-shadow:
-        0 4px 0
-        rgba(118,97,220,.2),
-
-        0 8px 0
-        rgba(118,97,220,.15);
-}
-
-
-/* SMALL STUDY SPARK */
-
-.study-spark {
-    position: absolute;
-
-    right: 4px;
-    top: 3px;
-
-    width: 5px;
-    height: 5px;
-
-    background: white;
-
-    transform:
-        rotate(45deg);
-
-    box-shadow:
-        0 0 7px white;
-
-    animation:
-        spark 2s ease-in-out infinite;
-}
-
-@keyframes spark {
-
-    0%,100% {
-        opacity: .5;
-        transform:
-            rotate(45deg)
-            scale(.7);
-    }
-
-    50% {
-        opacity: 1;
-        transform:
-            rotate(45deg)
-            scale(1);
-    }
-
-}
-
-
-.nav-right {
-    display: flex;
-    align-items: center;
-    gap: 28px;
-}
-
-.nav-link {
-    color: #aeb1c5;
-    text-decoration: none;
-    font-size: 14px;
-    transition: .25s;
-}
-
-.nav-link:hover {
-    color: white;
-}
-
-.login-btn {
-    text-decoration: none;
-    color: white;
-
-    padding:
-        11px 21px;
-
-    border-radius: 12px;
-
-    font-size: 14px;
-    font-weight: 700;
-
-    background:
-        rgba(255,255,255,.08);
-
-    border:
-        1px solid
-        rgba(255,255,255,.12);
-
-    transition: .3s;
-}
-
-.login-btn:hover {
-    background: white;
-    color: #080914;
-
-    transform:
-        translateY(-2px);
-}
-
-
-/* =========================
-   HERO
-========================= */
-
-.hero {
-    max-width: 1250px;
-
-    margin: auto;
-
-    min-height:
-        calc(100vh - 78px);
-
-    padding:
-        85px 6% 80px;
-
-    display: grid;
-
-    grid-template-columns:
-        1fr 1fr;
-
-    align-items: center;
-
-    gap: 70px;
-}
-
-.hero-left {
-    animation:
-        heroIn 1s ease forwards;
-}
-
-@keyframes heroIn {
-
-    from {
-        opacity: 0;
-        transform:
-            translateY(30px);
-    }
-
-    to {
-        opacity: 1;
-        transform:
-            translateY(0);
-    }
-
-}
-
-
-.badge {
-    display: inline-flex;
-
-    align-items: center;
-
-    gap: 8px;
-
-    padding:
-        8px 14px;
-
-    border-radius: 30px;
-
-    background:
-        rgba(124,92,255,.1);
-
-    border:
-        1px solid
-        rgba(124,92,255,.25);
-
-    color: #c5baff;
-
-    font-size: 13px;
-
-    margin-bottom: 25px;
-}
-
-.badge-dot {
-    width: 7px;
-    height: 7px;
-
-    border-radius: 50%;
-
-    background: #7c5cff;
-
-    box-shadow:
-        0 0 12px #7c5cff;
-}
-
-
-h1 {
-    font-size:
-        clamp(48px, 6vw, 78px);
-
-    line-height: 1.02;
-
-    letter-spacing: -4px;
-
-    margin-bottom: 25px;
-}
-
-.gradient-text {
-    background:
-        linear-gradient(
-            100deg,
-            #ffffff 5%,
-            #a996ff 48%,
-            #43d8ff 95%
-        );
-
-    -webkit-background-clip: text;
-    background-clip: text;
-
-    color: transparent;
-}
-
-.hero-description {
-    color: #9da1b8;
-
-    font-size: 17px;
-
-    line-height: 1.8;
-
-    max-width: 570px;
-
-    margin-bottom: 34px;
-}
-
-.hero-actions {
-    display: flex;
-
-    gap: 14px;
-
-    flex-wrap: wrap;
-}
-
-.primary-btn {
-    position: relative;
-
-    overflow: hidden;
-
-    text-decoration: none;
-
-    color: white;
-
-    padding:
-        15px 25px;
-
-    border-radius: 13px;
-
-    font-size: 14px;
-
-    font-weight: 800;
-
-    background:
-        linear-gradient(
-            135deg,
-            #7055ff,
-            #287dff
-        );
-
-    box-shadow:
-        0 15px 40px
-        rgba(78,82,255,.3);
-
-    transition: .3s;
-}
-
-.primary-btn::after {
-    content: "";
-
-    position: absolute;
-
-    top: 0;
-    left: -100%;
-
-    width: 60%;
-    height: 100%;
-
-    background:
-        linear-gradient(
-            90deg,
-            transparent,
-            rgba(255,255,255,.3),
-            transparent
-        );
-
-    transform:
-        skewX(-20deg);
-
-    transition: .7s;
-}
-
-.primary-btn:hover::after {
-    left: 140%;
-}
-
-.primary-btn:hover {
-    transform:
-        translateY(-3px);
-
-    box-shadow:
-        0 20px 50px
-        rgba(78,82,255,.45);
-}
-
-.secondary-btn {
-    text-decoration: none;
-
-    color: #d8d9e5;
-
-    padding:
-        15px 25px;
-
-    border-radius: 13px;
-
-    font-size: 14px;
-
-    font-weight: 700;
-
-    border:
-        1px solid
-        rgba(255,255,255,.1);
-
-    background:
-        rgba(255,255,255,.035);
-
-    transition: .3s;
-}
-
-.secondary-btn:hover {
-    background:
-        rgba(255,255,255,.08);
-
-    transform:
-        translateY(-3px);
-}
-
-
-/* =========================
-   STATS
-========================= */
-
-.stats {
-    display: flex;
-
-    gap: 30px;
-
-    margin-top: 45px;
-}
-
-.stat {
-    border-left:
-        1px solid
-        rgba(255,255,255,.12);
-
-    padding-left: 15px;
-}
-
-.stat strong {
-    display: block;
-
-    font-size: 19px;
-
-    margin-bottom: 5px;
-}
-
-.stat span {
-    color: #777c96;
-
-    font-size: 12px;
-}
-
-
-/* =========================
-   DASHBOARD
-========================= */
-
-.hero-right {
-    position: relative;
-
-    animation:
-        dashboardIn 1.2s ease forwards;
-}
-
-@keyframes dashboardIn {
-
-    from {
-        opacity: 0;
-
-        transform:
-            translateX(40px)
-            scale(.96);
-    }
-
-    to {
-        opacity: 1;
-
-        transform:
-            translateX(0)
-            scale(1);
-    }
-
-}
-
-.dashboard-glow {
-    position: absolute;
-
-    width: 350px;
-    height: 350px;
-
-    background: #6b52ff;
-
-    filter: blur(130px);
-
-    opacity: .25;
-
-    top: 15%;
-    left: 20%;
-
-    z-index: -1;
-}
-
-.dashboard {
-    border-radius: 25px;
-
-    border:
-        1px solid
-        rgba(255,255,255,.11);
-
-    background:
-        rgba(17,18,32,.76);
-
-    backdrop-filter:
-        blur(25px);
-
-    box-shadow:
-        0 40px 100px
-        rgba(0,0,0,.5),
-
-        inset 0 1px 0
-        rgba(255,255,255,.05);
-
-    padding: 22px;
-
-    transform:
-        perspective(1000px)
-        rotateY(-5deg)
-        rotateX(2deg);
-
-    transition: .5s;
-}
-
-.dashboard:hover {
-    transform:
-        perspective(1000px)
-        rotateY(0)
-        rotateX(0);
-}
-
-.dash-top {
-    display: flex;
-
-    justify-content:
-        space-between;
-
-    align-items: center;
-
-    padding-bottom: 18px;
-
-    border-bottom:
-        1px solid
-        rgba(255,255,255,.07);
-}
-
-.dash-title {
-    font-size: 14px;
-
-    font-weight: 800;
-}
-
-.online {
-    display: flex;
-
-    align-items: center;
-
-    gap: 7px;
-
-    color: #8f93aa;
-
-    font-size: 11px;
-}
-
-.online i {
-    width: 7px;
-    height: 7px;
-
-    border-radius: 50%;
-
-    background: #55e69b;
-
-    box-shadow:
-        0 0 12px
-        #55e69b;
-}
-
-
-/* =========================
-   GREETING
-========================= */
-
-.welcome-box {
-    padding:
-        22px 0;
-}
-
-.small-label {
-    color: #8e92a9;
-
-    font-size: 11px;
-
-    margin-bottom: 7px;
-
-    letter-spacing: 1.5px;
-
-    font-weight: 700;
-
-    transition:
-        opacity .3s ease;
-}
-
-.welcome-box h2 {
-    font-size: 25px;
-
-    margin-bottom: 7px;
-}
-
-.welcome-box p {
-    color: #777c94;
-
-    font-size: 12px;
-}
-
-
-/* =========================
-   PROGRESS
-========================= */
-
-.progress-box {
-    background:
-        rgba(255,255,255,.035);
-
-    border:
-        1px solid
-        rgba(255,255,255,.06);
-
-    border-radius: 17px;
-
-    padding: 17px;
-
-    margin-bottom: 14px;
-}
-
-.progress-header {
-    display: flex;
-
-    justify-content:
-        space-between;
-
-    margin-bottom: 12px;
-}
-
-.progress-header span:first-child {
-    font-size: 12px;
-
-    color: #b8bbca;
-}
-
-.progress-header span:last-child {
-    color: #9d88ff;
-
-    font-size: 12px;
-
-    font-weight: 700;
-}
-
-.bar {
-    width: 100%;
-
-    height: 7px;
-
-    border-radius: 10px;
-
-    background:
-        rgba(255,255,255,.07);
-
-    overflow: hidden;
-}
-
-.bar-fill {
-    height: 100%;
-
-    width: 72%;
-
-    border-radius: inherit;
-
-    background:
-        linear-gradient(
-            90deg,
-            #7558ff,
-            #32cfff
-        );
-
-    box-shadow:
-        0 0 15px
-        rgba(86,116,255,.5);
-
-    animation:
-        progress 1.8s ease;
-}
-
-@keyframes progress {
-
-    from {
-        width: 0;
-    }
-
-    to {
-        width: 72%;
-    }
-
-}
-
-
-/* =========================
-   TASKS
-========================= */
-
-.tasks {
-    display: grid;
-
-    gap: 9px;
-}
-
-.task {
-    display: flex;
-
-    align-items: center;
-
-    gap: 12px;
-
-    padding: 13px;
-
-    border-radius: 13px;
-
-    background:
-        rgba(255,255,255,.025);
-
-    border:
-        1px solid
-        rgba(255,255,255,.05);
-}
-
-.task-icon {
-    width: 35px;
-    height: 35px;
-
-    border-radius: 10px;
-
-    display: grid;
-
-    place-items: center;
-
-    background:
-        rgba(111,84,255,.12);
-
-    color: #a997ff;
-
-    font-size: 14px;
-}
-
-.task-info {
-    flex: 1;
-}
-
-.task-info strong {
-    display: block;
-
-    font-size: 12px;
-
-    margin-bottom: 4px;
-}
-
-.task-info span {
-    color: #6f738a;
-
-    font-size: 10px;
-}
-
-.check {
-    width: 19px;
-    height: 19px;
-
-    border-radius: 50%;
-
-    border:
-        1px solid
-        rgba(255,255,255,.13);
-}
-
-.check.done {
-    background:
-        linear-gradient(
-            135deg,
-            #6c54ff,
-            #36cfff
-        );
-
-    border: none;
-
-    position: relative;
-}
-
-.check.done::after {
-    content: "✓";
-
-    position: absolute;
-
-    font-size: 11px;
-
-    left: 4px;
-    top: 1px;
-
-    color: white;
-}
-
-
-/* =========================
-   FLOATING AI CARD
-========================= */
-
-.floating-card {
-    position: absolute;
-
-    right: -35px;
-    top: 65px;
-
-    padding:
-        12px 15px;
-
-    border-radius: 14px;
-
-    background:
-        rgba(20,21,37,.85);
-
-    border:
-        1px solid
-        rgba(255,255,255,.1);
-
-    backdrop-filter:
-        blur(15px);
-
-    box-shadow:
-        0 20px 50px
-        rgba(0,0,0,.35);
-
-    animation:
-        float 4s ease-in-out infinite;
-}
-
-.floating-card div {
-    display: flex;
-
-    align-items: center;
-
-    gap: 9px;
-}
-
-.ai-icon {
-    width: 29px;
-    height: 29px;
-
-    display: grid;
-
-    place-items: center;
-
-    border-radius: 9px;
-
-    background:
-        linear-gradient(
-            135deg,
-            #6d53ff,
-            #2ccfff
-        );
-}
-
-.floating-card strong {
-    display: block;
-
-    font-size: 10px;
-}
-
-.floating-card span {
-    color: #72768b;
-
-    font-size: 9px;
-}
-
-@keyframes float {
-
-    0%,100% {
-        transform:
-            translateY(0);
-    }
-
-    50% {
-        transform:
-            translateY(-10px);
-    }
-
-}
-
-
-/* =========================
-   FEATURES
-========================= */
-
-.features {
-    max-width: 1250px;
-
-    margin: 0 auto;
-
-    padding:
-        80px 6% 110px;
-}
-
-.section-heading {
-    text-align: center;
-
-    max-width: 650px;
-
-    margin:
-        0 auto 45px;
-}
-
-.section-heading span {
-    color: #907cff;
-
-    font-size: 12px;
-
-    font-weight: 800;
-
-    letter-spacing: 2px;
-
-    text-transform:
-        uppercase;
-}
-
-.section-heading h2 {
-    font-size: 38px;
-
-    letter-spacing: -1.5px;
-
-    margin:
-        12px 0;
-}
-
-.section-heading p {
-    color: #85899f;
-
-    line-height: 1.7;
-
-    font-size: 14px;
-}
-
-.feature-grid {
-    display: grid;
-
-    grid-template-columns:
-        repeat(3,1fr);
-
-    gap: 17px;
-}
-
-.feature {
-    padding: 28px;
-
-    min-height: 210px;
-
-    border-radius: 20px;
-
-    border:
-        1px solid
-        rgba(255,255,255,.07);
-
-    background:
-        rgba(255,255,255,.025);
-
-    transition: .35s;
-}
-
-.feature:hover {
-    transform:
-        translateY(-7px);
-
-    background:
-        rgba(255,255,255,.045);
-
-    border-color:
-        rgba(125,101,255,.25);
-
-    box-shadow:
-        0 25px 60px
-        rgba(0,0,0,.25);
-}
-
-.feature-icon {
-    width: 44px;
-    height: 44px;
-
-    border-radius: 13px;
-
-    display: grid;
-
-    place-items: center;
-
-    background:
-        rgba(108,82,255,.12);
-
-    color: #a996ff;
-
-    font-size: 18px;
-
-    margin-bottom: 22px;
-}
-
-.feature h3 {
-    font-size: 16px;
-
-    margin-bottom: 10px;
-}
-
-.feature p {
-    color: #777b91;
-
-    font-size: 13px;
-
-    line-height: 1.7;
-}
-
-
-/* =========================
-   FOOTER
-========================= */
-
-footer {
-    border-top:
-        1px solid
-        rgba(255,255,255,.06);
-
-    padding:
-        30px 7%;
-
-    display: flex;
-
-    justify-content:
-        space-between;
-
-    color: #65697d;
-
-    font-size: 12px;
-}
-
-
-/* =========================
-   RESPONSIVE
-========================= */
-
-@media(max-width:950px) {
-
-    .hero {
-        grid-template-columns: 1fr;
-
-        padding-top: 60px;
-    }
-
-    .hero-left {
-        text-align: center;
-    }
-
-    .hero-description {
-        margin-left: auto;
-        margin-right: auto;
-    }
-
-    .hero-actions,
-    .stats {
-        justify-content: center;
-    }
-
-    .hero-right {
-        max-width: 600px;
-
-        width: 100%;
-
-        margin: auto;
-    }
-
-    .feature-grid {
-        grid-template-columns:
-            1fr 1fr;
-    }
-
-    .floating-card {
-        right: 0;
-    }
-}
-
-@media(max-width:650px) {
-
-    nav {
-        padding: 0 5%;
-    }
-
-    .nav-link {
-        display: none;
-    }
-
-    h1 {
-        font-size: 48px;
-
-        letter-spacing:
-            -2.5px;
-    }
-
-    .hero {
-        padding-left: 5%;
-        padding-right: 5%;
-    }
-
-    .stats {
-        gap: 18px;
-    }
-
-    .feature-grid {
-        grid-template-columns:
-            1fr;
-    }
-
-    .dashboard {
-        transform: none;
-    }
-
-    .floating-card {
-        display: none;
-    }
-
-    footer {
-        flex-direction:
-            column;
-
-        gap: 10px;
-
-        text-align: center;
-    }
-
-}
-
-</style>
-</head>
-
-
-<body>
-
-
-<!-- =========================
-     BACKGROUND
-========================= -->
-
-<div class="bg">
-
-    <div class="glow one"></div>
-
-    <div class="glow two"></div>
-
-    <div class="glow three"></div>
-
-    <div class="grid"></div>
-
-</div>
-
-
-<!-- =========================
-     NAVBAR
-========================= -->
-
-<nav>
-
-
-    <div class="logo">
-
-
-        <!-- BOOK LOGO -->
-
-        <div class="logo-icon">
-
-            <div class="book">
-
-                <div class="book-left"></div>
-
-                <div class="book-right"></div>
-
-                <div class="book-center"></div>
-
-                <div class="study-spark"></div>
-
-            </div>
-
-        </div>
-
-
-        AI StudyMate
-
-
-    </div>
-
-
-    <div class="nav-right">
-
-
-        <a
-            href="#features"
-            class="nav-link"
-        >
-            Features
-        </a>
-
-
-        <a
-            href="#planner"
-            class="nav-link"
-        >
-            How it works
-        </a>
-
-
-        <a
-            href="/login"
-            class="login-btn"
-        >
-            Login
-        </a>
-
-
-    </div>
-
-</nav>
-
-
-<!-- =========================
-     HERO
-========================= -->
-
-<section
-    class="hero"
-    id="planner"
->
-
-
-    <div class="hero-left">
-
-
-        <div class="badge">
-
-            <span class="badge-dot"></span>
-
-            AI-powered personalized learning
-
-        </div>
-
-
-        <h1>
-
-            Study smarter.<br>
-
-            <span class="gradient-text">
-                Achieve more.
-            </span>
-
-        </h1>
-
-
-        <p class="hero-description">
-
-            AI StudyMate creates a personalized study plan
-            based on your subjects, deadlines, difficulty
-            levels and available study time — so you always
-            know what to study next.
-
-        </p>
-
-
-        <div class="hero-actions">
-
-
-            <a
-                href="/login"
-                class="primary-btn"
-            >
-                Get Started&nbsp; →
-            </a>
-
-
-            <a
-                href="#features"
-                class="secondary-btn"
-            >
-                Explore Features
-            </a>
-
-
-        </div>
-
-
-        <div class="stats">
-
-
-            <div class="stat">
-
-                <strong>
-                    AI
-                </strong>
-
-                <span>
-                    Smart Planning
-                </span>
-
-            </div>
-
-
-            <div class="stat">
-
-                <strong>
-                    24/7
-                </strong>
-
-                <span>
-                    Study Assistant
-                </span>
-
-            </div>
-
-
-            <div class="stat">
-
-                <strong>
-                    100%
-                </strong>
-
-                <span>
-                    Personalized
-                </span>
-
-            </div>
-
-
-        </div>
-
-
-    </div>
-
-
-    <!-- =========================
-         DASHBOARD
-    ========================= -->
-
-    <div class="hero-right">
-
-
-        <div class="dashboard-glow"></div>
-
-
-        <div class="floating-card">
-
-
-            <div>
-
-
-                <div class="ai-icon">
-                    AI
-                </div>
-
-
-                <div>
-
-                    <strong>
-                        AI Recommendation
-                    </strong>
-
-                    <span>
-                        Focus on Cryptography
-                    </span>
-
-                </div>
-
-
-            </div>
-
-
-        </div>
-
-
-        <div class="dashboard">
-
-
-            <div class="dash-top">
-
-
-                <div class="dash-title">
-                    My Study Dashboard
-                </div>
-
-
-                <div class="online">
-
-                    <i></i>
-
-                    AI Active
-
-                </div>
-
-
-            </div>
-
-
-            <!-- DYNAMIC GREETING -->
-
-            <div class="welcome-box">
-
-
-                <div
-                    class="small-label"
-                    id="greeting"
-                >
-                    GOOD EVENING
-                </div>
-
-
-                <h2>
-                    Ready to learn?
-                </h2>
-
-
-                <p>
-                    Your personalized plan is waiting for you.
-                </p>
-
-
-            </div>
-
-
-            <!-- PROGRESS -->
-
-            <div class="progress-box">
-
-
-                <div class="progress-header">
-
-                    <span>
-                        Weekly Progress
-                    </span>
-
-                    <span>
-                        72%
-                    </span>
-
-                </div>
-
-
-                <div class="bar">
-
-                    <div class="bar-fill"></div>
-
-                </div>
-
-
-            </div>
-
-
-            <!-- TASKS -->
-
-            <div class="tasks">
-
-
-                <div class="task">
-
-
-                    <div class="task-icon">
-                        ⌘
-                    </div>
-
-
-                    <div class="task-info">
-
-                        <strong>
-                            Cryptography
-                        </strong>
-
-                        <span>
-                            45 min · High Priority
-                        </span>
-
-                    </div>
-
-
-                    <div class="check done"></div>
-
-
-                </div>
-
-
-                <div class="task">
-
-
-                    <div class="task-icon">
-                        ◈
-                    </div>
-
-
-                    <div class="task-info">
-
-                        <strong>
-                            Software Engineering
-                        </strong>
-
-                        <span>
-                            30 min · Medium Priority
-                        </span>
-
-                    </div>
-
-
-                    <div class="check"></div>
-
-
-                </div>
-
-
-                <div class="task">
-
-
-                    <div class="task-icon">
-                        ◇
-                    </div>
-
-
-                    <div class="task-info">
-
-                        <strong>
-                            Python Practice
-                        </strong>
-
-                        <span>
-                            60 min · Today's Goal
-                        </span>
-
-                    </div>
-
-
-                    <div class="check"></div>
-
-
-                </div>
-
-
-            </div>
-
-
-        </div>
-
-
-    </div>
-
-
-</section>
-
-
-<!-- =========================
-     FEATURES
-========================= -->
-
-<section
-    class="features"
-    id="features"
->
-
-
-    <div class="section-heading">
-
-
-        <span>
-            Everything you need
-        </span>
-
-
-        <h2>
-            Your study life, organized.
-        </h2>
-
-
-        <p>
-
-            AI StudyMate helps you turn your goals
-            into a clear, realistic and personalized
-            study routine.
-
-        </p>
-
-
-    </div>
-
-
-    <div class="feature-grid">
-
-
-        <div class="feature">
-
-
-            <div class="feature-icon">
-                ✎
-            </div>
-
-
-            <h3>
-                AI Personalized Plans
-            </h3>
-
-
-            <p>
-
-                Get study schedules created around
-                your subjects, priorities, difficulty
-                and available time.
-
-            </p>
-
-
-        </div>
-
-
-        <div class="feature">
-
-
-            <div class="feature-icon">
-                ◷
-            </div>
-
-
-            <h3>
-                Smart Time Management
-            </h3>
-
-
-            <p>
-
-                Organize your available study hours
-                and make every session more productive.
-
-            </p>
-
-
-        </div>
-
-
-        <div class="feature">
-
-
-            <div class="feature-icon">
-                ✓
-            </div>
-
-
-            <h3>
-                Track Your Progress
-            </h3>
-
-
-            <p>
-
-                Monitor completed topics, study
-                sessions and your overall learning progress.
-
-            </p>
-
-
-        </div>
-
-
-    </div>
-
-
-</section>
-
-
-<!-- =========================
-     FOOTER
-========================= -->
-
-<footer>
-
-    <span>
-        © 2026 AI StudyMate
-    </span>
-
-
-    <span>
-        Learn · Plan · Achieve
-    </span>
-
-</footer>
-
-
-<!-- =========================
-     DYNAMIC GREETING
-========================= -->
-
-<script>
-
-function updateGreeting() {
-
-    const greeting =
-        document.getElementById("greeting");
-
-    const now =
-        new Date();
-
-    const hour =
-        now.getHours();
-
-
-    let message;
-
-
-    if (
-        hour >= 5 &&
-        hour < 12
-    ) {
-
-        message =
-            "GOOD MORNING";
-
-    }
-
-
-    else if (
-        hour >= 12 &&
-        hour < 17
-    ) {
-
-        message =
-            "GOOD AFTERNOON";
-
-    }
-
-
-    else {
-
-        message =
-            "GOOD EVENING";
-
-    }
-
-
-    greeting.textContent =
-        message;
-
-}
-
-
-updateGreeting();
-
-
-/*
-   Update every minute so the
-   greeting changes automatically
-   even if the website stays open.
-*/
-
-setInterval(
-    updateGreeting,
-    60000
-);
-
-</script>
-
-
-</body>
-</html>
-"""
-
+# Set FLASK_SECRET_KEY in your environment before deploying this app.
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "ai-studymate-dev-key-change-before-deployment")
+
+def get_db_connection():
+    return mysql.connector.connect(
+        host="localhost",
+        user="root",
+        password="afsal@root9539",
+        database="ai_studymate"
+    )
 
 # =========================
 # LOGIN PAGE
 # =========================
-
-LOGIN_PAGE = """
-<!DOCTYPE html>
-
-<html lang="en">
-
-<head>
-
-<meta charset="UTF-8">
-
-<meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0"
->
-
-<title>
-    Login | AI StudyMate
-</title>
-
-
-<style>
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: Inter, Arial, sans-serif;
-}
-
-body {
-
-    min-height: 100vh;
-
-    background: #070811;
-
-    color: white;
-
-    overflow: hidden;
-}
-
-
-.background {
-
-    position: fixed;
-
-    inset: 0;
-
-    overflow: hidden;
-
-    z-index: -1;
-}
-
-.orb {
-
-    position: absolute;
-
-    border-radius: 50%;
-
-    filter: blur(100px);
-
-    opacity: .35;
-}
-
-.orb.one {
-
-    width: 420px;
-    height: 420px;
-
-    background: #684cff;
-
-    top: -180px;
-    left: -130px;
-}
-
-.orb.two {
-
-    width: 350px;
-    height: 350px;
-
-    background: #00cfff;
-
-    right: -100px;
-    bottom: -130px;
-}
-
-.grid {
-
-    position: absolute;
-
-    inset: 0;
-
-    background-image:
-
-        linear-gradient(
-            rgba(255,255,255,.025) 1px,
-            transparent 1px
-        ),
-
-        linear-gradient(
-            90deg,
-            rgba(255,255,255,.025) 1px,
-            transparent 1px
-        );
-
-    background-size: 55px 55px;
-}
-
-
-.login-wrapper {
-
-    min-height: 100vh;
-
-    display: grid;
-
-    grid-template-columns:
-        1fr 430px;
-
-    max-width: 1150px;
-
-    margin: auto;
-
-    padding: 40px;
-
-    gap: 70px;
-
-    align-items: center;
-}
-
-
-.brand-side {
-
-    padding-left: 30px;
-}
-
-.brand {
-
-    font-size: 13px;
-
-    letter-spacing: 3px;
-
-    color: #9b8aff;
-
-    font-weight: 800;
-
-    margin-bottom: 20px;
-}
-
-.brand-side h1 {
-
-    font-size: 62px;
-
-    line-height: 1;
-
-    letter-spacing: -3px;
-
-    margin-bottom: 22px;
-}
-
-.gradient {
-
-    background:
-        linear-gradient(
-            100deg,
-            #fff,
-            #a994ff,
-            #39d4ff
-        );
-
-    -webkit-background-clip: text;
-
-    color: transparent;
-}
-
-.brand-side p {
-
-    color: #888da5;
-
-    max-width: 500px;
-
-    line-height: 1.8;
-
-    font-size: 15px;
-}
-
-
-/* LOGIN ORBIT */
-
-.ai-orbit {
-
-    width: 260px;
-    height: 260px;
-
-    border:
-        1px solid
-        rgba(135,112,255,.25);
-
-    border-radius: 50%;
-
-    margin-top: 45px;
-
-    position: relative;
-
-    display: grid;
-
-    place-items: center;
-
-    box-shadow:
-        0 0 80px
-        rgba(99,76,255,.12);
-}
-
-.ai-orbit::before,
-.ai-orbit::after {
-
-    content: "";
-
-    position: absolute;
-
-    border:
-        1px solid
-        rgba(60,204,255,.2);
-
-    border-radius: 50%;
-}
-
-.ai-orbit::before {
-
-    width: 190px;
-    height: 190px;
-}
-
-.ai-orbit::after {
-
-    width: 120px;
-    height: 120px;
-}
-
-
-/* LOGIN BOOK */
-
-.login-book {
-
-    width: 70px;
-    height: 54px;
-
-    position: relative;
-
-    display: flex;
-
-    filter:
-        drop-shadow(
-            0 0 18px
-            rgba(116,91,255,.55)
-        );
-
-    animation:
-        bookFloat 3s ease-in-out infinite;
-}
-
-.login-book-left {
-
-    width: 35px;
-    height: 48px;
-
-    background:
-        linear-gradient(
-            135deg,
-            #ffffff,
-            #dcd8ff
-        );
-
-    border-radius:
-        10px 2px 3px 10px;
-
-    transform:
-        skewY(6deg);
-}
-
-.login-book-right {
-
-    width: 35px;
-    height: 48px;
-
-    background:
-        linear-gradient(
-            225deg,
-            #ffffff,
-            #d9d6ff
-        );
-
-    border-radius:
-        2px 10px 10px 3px;
-
-    transform:
-        skewY(-6deg);
-}
-
-.login-book-center {
-
-    position: absolute;
-
-    left: 50%;
-    top: 3px;
-
-    width: 3px;
-    height: 46px;
-
-    background: #806cff;
-
-    transform:
-        translateX(-50%);
-
-    z-index: 2;
-}
-
-.login-book-left::after,
-.login-book-right::after {
-
-    content: "";
-
-    position: absolute;
-
-    left: 7px;
-    right: 7px;
-
-    top: 12px;
-
-    height: 3px;
-
-    background:
-        rgba(112,92,225,.25);
-
-    box-shadow:
-        0 9px 0
-        rgba(112,92,225,.18),
-
-        0 18px 0
-        rgba(112,92,225,.12);
-}
-
-@keyframes bookFloat {
-
-    0%,100% {
-
-        transform:
-            translateY(0)
-            rotate(0deg);
-
-    }
-
-    50% {
-
-        transform:
-            translateY(-8px)
-            rotate(-2deg);
-
-    }
-
-}
-
-
-/* CARD */
-
-.card {
-
-    padding: 35px;
-
-    border-radius: 25px;
-
-    background:
-        rgba(17,18,31,.78);
-
-    border:
-        1px solid
-        rgba(255,255,255,.1);
-
-    backdrop-filter:
-        blur(25px);
-
-    box-shadow:
-        0 35px 90px
-        rgba(0,0,0,.45);
-}
-
-.card h2 {
-
-    font-size: 27px;
-
-    margin-bottom: 8px;
-}
-
-.card-sub {
-
-    color: #777c94;
-
-    font-size: 13px;
-
-    margin-bottom: 28px;
-}
-
-.field {
-
-    margin-bottom: 17px;
-}
-
-.field label {
-
-    display: block;
-
-    color: #aeb1c0;
-
-    font-size: 12px;
-
-    margin-bottom: 8px;
-}
-
-.field input {
-
-    width: 100%;
-
-    padding:
-        14px 15px;
-
-    border-radius: 12px;
-
-    outline: none;
-
-    color: white;
-
-    background:
-        rgba(255,255,255,.035);
-
-    border:
-        1px solid
-        rgba(255,255,255,.09);
-
-    transition: .25s;
-}
-
-.field input:focus {
-
-    border-color:
-        #7961ff;
-
-    box-shadow:
-        0 0 0 3px
-        rgba(121,97,255,.1);
-}
-
-.sign-btn {
-
-    width: 100%;
-
-    padding: 15px;
-
-    border: none;
-
-    border-radius: 12px;
-
-    color: white;
-
-    font-weight: 800;
-
-    cursor: pointer;
-
-    margin-top: 8px;
-
-    background:
-        linear-gradient(
-            135deg,
-            #7255ff,
-            #278bff
-        );
-
-    box-shadow:
-        0 15px 35px
-        rgba(79,84,255,.25);
-
-    transition: .3s;
-}
-
-.sign-btn:hover {
-
-    transform:
-        translateY(-2px);
-
-    box-shadow:
-        0 20px 45px
-        rgba(79,84,255,.4);
-}
-
-.back {
-
-    display: block;
-
-    text-align: center;
-
-    margin-top: 22px;
-
-    color: #777c92;
-
-    text-decoration: none;
-
-    font-size: 12px;
-}
-
-.back:hover {
-
-    color: white;
-}
-
-
-@media(max-width:850px) {
-
-    body {
-        overflow-y: auto;
-    }
-
-    .login-wrapper {
-
-        grid-template-columns: 1fr;
-
-        padding: 25px;
-    }
-
-    .brand-side {
-
-        display: none;
-    }
-
-    .card {
-
-        max-width: 450px;
-
-        width: 100%;
-
-        margin: auto;
-    }
-
-}
-
-</style>
-
-</head>
-
-
-<body>
-
-
-<div class="background">
-
-    <div class="orb one"></div>
-
-    <div class="orb two"></div>
-
-    <div class="grid"></div>
-
-</div>
-
-
-<div class="login-wrapper">
-
-
-    <div class="brand-side">
-
-
-        <div class="brand">
-            AI STUDYMATE
-        </div>
-
-
-        <h1>
-
-            Learn.<br>
-
-            <span class="gradient">
-                Plan. Achieve.
-            </span>
-
-        </h1>
-
-
-        <p>
-
-            Your intelligent study companion designed
-            to help you organize your learning, build
-            better habits and stay focused on your
-            academic goals.
-
-        </p>
-
-
-        <div class="ai-orbit">
-
-
-            <div class="login-book">
-
-
-                <div
-                    class="login-book-left"
-                ></div>
-
-
-                <div
-                    class="login-book-right"
-                ></div>
-
-
-                <div
-                    class="login-book-center"
-                ></div>
-
-
-            </div>
-
-
-        </div>
-
-
-    </div>
-
-
-    <div class="card">
-
-
-        <h2>
-            Welcome back
-        </h2>
-
-
-        <p class="card-sub">
-
-            Sign in to continue to your
-            personalized study space.
-
-        </p>
-
-
-        <form
-            onsubmit="login(event)"
-        >
-
-
-            <div class="field">
-
-                <label>
-                    Email address
-                </label>
-
-                <input
-                    type="email"
-                    placeholder="you@example.com"
-                    required
-                >
-
-            </div>
-
-
-            <div class="field">
-
-                <label>
-                    Password
-                </label>
-
-                <input
-                    type="password"
-                    placeholder="Enter your password"
-                    required
-                >
-
-            </div>
-
-
-            <button
-                class="sign-btn"
-                type="submit"
-            >
-                Sign In →
-            </button>
-
-
-        </form>
-
-
-        <a
-            href="/"
-            class="back"
-        >
-            ← Back to AI StudyMate
-        </a>
-
-
-    </div>
-
-
-</div>
-
-
-<script>
-
-function login(event) {
-
-    event.preventDefault();
-
-    const button =
-        document.querySelector(".sign-btn");
-
-    button.innerHTML =
-        "Signing in...";
-
-
-    setTimeout(() => {
-
-        button.innerHTML =
-            "Welcome ✓";
-
-    }, 1000);
-
-}
-
-</script>
-
-
-</body>
-
-</html>
-"""
-
 
 # =========================
 # ROUTES
@@ -2688,18 +28,1082 @@ function login(event) {
 
 @app.route("/")
 def home():
-
-    return render_template_string(
-        HOME_PAGE
-    )
+    return render_template("home.html")
 
 
-@app.route("/login")
+@app.route("/login", methods=["GET", "POST"])
 def login():
+    message = request.args.get("message", "")
+    error = ""
 
-    return render_template_string(
-        LOGIN_PAGE
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        if not email or not password:
+            error = "Please enter both email and password."
+        else:
+            connection = None
+            cursor = None
+            try:
+                connection = get_db_connection()
+                cursor = connection.cursor(dictionary=True)
+                cursor.execute(
+                    "SELECT id, name, email, password_hash FROM students WHERE email = %s",
+                    (email,)
+                )
+                student = cursor.fetchone()
+
+                if student and check_password_hash(student["password_hash"], password):
+                    session.clear()
+                    session["student_id"] = student["id"]
+                    session["student_name"] = student["name"]
+                    session["student_email"] = student["email"]
+                    return redirect(url_for("dashboard"))
+                else:
+                    error = "Invalid email or password."
+            except mysql.connector.Error:
+                error = "Could not connect to the database. Check MySQL and try again."
+            finally:
+                if cursor is not None:
+                    cursor.close()
+                if connection is not None and connection.is_connected():
+                    connection.close()
+
+    return render_template("login.html", message=message, error=error)
+
+
+
+
+
+# =========================
+# STUDENT DASHBOARD
+# =========================
+
+@app.route("/dashboard")
+def dashboard():
+    if "student_id" not in session:
+        return redirect(url_for("login", message="Please sign in to access your dashboard."))
+    subject_count = 0
+    total_tasks = 0
+    completed_count = 0
+    study_session_count = 0
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        ensure_subjects_table(cursor)
+        ensure_tasks_table(cursor)
+        ensure_study_plans_table(cursor)
+        connection.commit()
+        student_id = session["student_id"]
+        cursor.execute("SELECT COUNT(*) FROM subjects WHERE student_id = %s", (student_id,))
+        subject_count = cursor.fetchone()[0]
+        cursor.execute("SELECT COUNT(*), COALESCE(SUM(is_completed), 0) FROM study_tasks WHERE student_id = %s", (student_id,))
+        total_tasks, completed_count = cursor.fetchone()
+        cursor.execute("SELECT COUNT(*) FROM study_plans WHERE student_id = %s", (student_id,))
+        study_session_count = cursor.fetchone()[0]
+    except mysql.connector.Error:
+        # Keep the dashboard accessible; counts fall back to zero if the database is unavailable.
+        pass
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.is_connected():
+            connection.close()
+
+    progress_percent = round((completed_count / total_tasks) * 100) if total_tasks else 0
+    return render_template(
+        "dashboard.html",
+        student_name=session.get("student_name", "Student"),
+        student_email=session.get("student_email", ""),
+        subject_count=subject_count,
+        total_tasks=total_tasks,
+        completed_count=completed_count,
+        study_session_count=study_session_count,
+        progress_percent=progress_percent
     )
+
+
+def ensure_subjects_table(cursor):
+    cursor.execute("CREATE TABLE IF NOT EXISTS subjects (id INT AUTO_INCREMENT PRIMARY KEY, student_id INT NOT NULL, subject_name VARCHAR(100) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX idx_subjects_student_id (student_id))")
+
+
+@app.route("/subjects", methods=["GET", "POST"])
+def subjects():
+    if "student_id" not in session:
+        return redirect(url_for("login", message="Please sign in to manage your subjects."))
+    message = request.args.get("message", "")
+    error = ""
+    connection = None
+    cursor = None
+    subject_list = []
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        ensure_subjects_table(cursor)
+        if request.method == "POST":
+            subject_name = request.form.get("subject_name", "").strip()
+            if not subject_name:
+                error = "Please enter a subject name."
+            elif len(subject_name) > 100:
+                error = "Subject names must be 100 characters or fewer."
+            else:
+                cursor.execute("SELECT id FROM subjects WHERE student_id = %s AND LOWER(subject_name) = LOWER(%s)", (session["student_id"], subject_name))
+                if cursor.fetchone():
+                    error = "That subject is already in your list."
+                else:
+                    cursor.execute("INSERT INTO subjects (student_id, subject_name) VALUES (%s, %s)", (session["student_id"], subject_name))
+                    connection.commit()
+                    return redirect(url_for("subjects", message="Subject added successfully."))
+        cursor.execute("SELECT id, subject_name FROM subjects WHERE student_id = %s ORDER BY subject_name ASC", (session["student_id"],))
+        subject_list = cursor.fetchall()
+    except mysql.connector.Error:
+        error = "Could not access the subjects database. Check that MySQL is running and the ai_studymate database is available."
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.is_connected():
+            connection.close()
+    return render_template("subjects.html", subjects=subject_list, message=message, error=error, editing=None)
+
+
+@app.route("/subjects/<int:subject_id>/edit", methods=["GET", "POST"])
+def edit_subject(subject_id):
+    if "student_id" not in session:
+        return redirect(url_for("login", message="Please sign in to manage your subjects."))
+    connection = None
+    cursor = None
+    error = ""
+    editing = None
+    subject_list = []
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        ensure_subjects_table(cursor)
+        cursor.execute("SELECT id, subject_name FROM subjects WHERE id = %s AND student_id = %s", (subject_id, session["student_id"]))
+        editing = cursor.fetchone()
+        if not editing:
+            return redirect(url_for("subjects", message="Subject not found."))
+        if request.method == "POST":
+            subject_name = request.form.get("subject_name", "").strip()
+            if not subject_name:
+                error = "Please enter a subject name."
+            elif len(subject_name) > 100:
+                error = "Subject names must be 100 characters or fewer."
+            else:
+                cursor.execute("SELECT id FROM subjects WHERE student_id = %s AND LOWER(subject_name) = LOWER(%s) AND id <> %s", (session["student_id"], subject_name, subject_id))
+                if cursor.fetchone():
+                    error = "Another subject with that name already exists."
+                else:
+                    cursor.execute("UPDATE subjects SET subject_name = %s WHERE id = %s AND student_id = %s", (subject_name, subject_id, session["student_id"]))
+                    connection.commit()
+                    return redirect(url_for("subjects", message="Subject updated successfully."))
+        cursor.execute("SELECT id, subject_name FROM subjects WHERE student_id = %s ORDER BY subject_name ASC", (session["student_id"],))
+        subject_list = cursor.fetchall()
+    except mysql.connector.Error:
+        error = "Could not update the subject. Check your MySQL connection."
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.is_connected():
+            connection.close()
+    return render_template("subjects.html", subjects=subject_list, message="", error=error, editing=editing)
+
+
+@app.route("/subjects/<int:subject_id>/delete", methods=["POST"])
+def delete_subject(subject_id):
+    if "student_id" not in session:
+        return redirect(url_for("login", message="Please sign in to manage your subjects."))
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        ensure_subjects_table(cursor)
+        cursor.execute("DELETE FROM subjects WHERE id = %s AND student_id = %s", (subject_id, session["student_id"]))
+        connection.commit()
+        message = "Subject deleted successfully." if cursor.rowcount else "Subject not found."
+    except mysql.connector.Error:
+        message = "Could not delete the subject. Check your MySQL connection."
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.is_connected():
+            connection.close()
+    return redirect(url_for("subjects", message=message))
+
+
+
+# =========================
+# STUDY PLANNER
+# =========================
+
+def ensure_study_plans_table(cursor):
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS study_plans (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            student_id INT NOT NULL,
+            subject_id INT NOT NULL,
+            study_date DATE NOT NULL,
+            start_time TIME NOT NULL,
+            duration_minutes INT NOT NULL,
+            priority VARCHAR(10) NOT NULL DEFAULT 'Medium',
+            notes VARCHAR(500) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_study_plans_student_id (student_id),
+            INDEX idx_study_plans_subject_id (subject_id)
+        )
+    """)
+
+
+def load_student_subjects(cursor, student_id):
+    cursor.execute(
+        "SELECT id, subject_name FROM subjects WHERE student_id = %s ORDER BY subject_name ASC",
+        (student_id,)
+    )
+    return cursor.fetchall()
+
+
+def valid_study_plan_form(form, cursor, student_id):
+    subject_id_raw = form.get("subject_id", "").strip()
+    study_date = form.get("study_date", "").strip()
+    start_time = form.get("start_time", "").strip()
+    duration_raw = form.get("duration_minutes", "").strip()
+    priority = form.get("priority", "Medium").strip()
+    notes = form.get("notes", "").strip()
+
+    if not subject_id_raw.isdigit():
+        return None, "Please choose a valid subject."
+    subject_id = int(subject_id_raw)
+    cursor.execute(
+        "SELECT id FROM subjects WHERE id = %s AND student_id = %s",
+        (subject_id, student_id)
+    )
+    if cursor.fetchone() is None:
+        return None, "Please choose one of your own subjects."
+
+    from datetime import date, time
+    try:
+        parsed_date = date.fromisoformat(study_date)
+        parsed_time = time.fromisoformat(start_time)
+    except ValueError:
+        return None, "Please enter a valid study date and start time."
+
+    try:
+        duration = int(duration_raw)
+    except (TypeError, ValueError):
+        return None, "Duration must be a number between 5 and 720 minutes."
+    if duration < 5 or duration > 720 or duration % 5 != 0:
+        return None, "Duration must be 5–720 minutes in 5-minute increments."
+    if priority not in ("High", "Medium", "Low"):
+        return None, "Please choose a valid priority."
+    if len(notes) > 500:
+        return None, "Notes must be 500 characters or fewer."
+
+    return {
+        "subject_id": subject_id,
+        "study_date": parsed_date.isoformat(),
+        "start_time": parsed_time.strftime("%H:%M:%S"),
+        "duration_minutes": duration,
+        "priority": priority,
+        "notes": notes or None,
+    }, None
+
+
+@app.route("/study-planner", methods=["GET", "POST"])
+def study_planner():
+    if "student_id" not in session:
+        return redirect(url_for("login", message="Please sign in to use the study planner."))
+
+    from datetime import date
+    message = request.args.get("message", "")
+    error = ""
+    editing = None
+    subject_list = []
+    plan_list = []
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        ensure_subjects_table(cursor)
+        ensure_study_plans_table(cursor)
+        subject_list = load_student_subjects(cursor, session["student_id"])
+
+        if request.method == "POST":
+            values, error = valid_study_plan_form(request.form, cursor, session["student_id"])
+            if values:
+                cursor.execute(
+                    """INSERT INTO study_plans
+                       (student_id, subject_id, study_date, start_time, duration_minutes, priority, notes)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                    (session["student_id"], values["subject_id"], values["study_date"],
+                     values["start_time"], values["duration_minutes"], values["priority"], values["notes"])
+                )
+                connection.commit()
+                return redirect(url_for("study_planner", message="Study session added successfully."))
+
+        cursor.execute(
+            """SELECT p.id, p.subject_id, s.subject_name, p.study_date,
+                      TIME_FORMAT(p.start_time, '%H:%i') AS start_time,
+                      p.duration_minutes, p.priority, p.notes
+               FROM study_plans p
+               JOIN subjects s ON s.id = p.subject_id AND s.student_id = p.student_id
+               WHERE p.student_id = %s
+               ORDER BY p.study_date ASC, p.start_time ASC, p.id DESC""",
+            (session["student_id"],)
+        )
+        plan_list = cursor.fetchall()
+    except mysql.connector.Error:
+        error = "Could not access the study planner database. Check that MySQL is running and try again."
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.is_connected():
+            connection.close()
+
+    return render_template(
+        "study_planner.html", subjects=subject_list, plans=plan_list,
+        message=message, error=error, editing=editing, today=date.today().isoformat()
+    )
+
+
+@app.route("/study-planner/<int:plan_id>/edit", methods=["GET", "POST"])
+def edit_study_plan(plan_id):
+    if "student_id" not in session:
+        return redirect(url_for("login", message="Please sign in to use the study planner."))
+
+    from datetime import date
+    message = ""
+    error = ""
+    editing = None
+    subject_list = []
+    plan_list = []
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        ensure_subjects_table(cursor)
+        ensure_study_plans_table(cursor)
+        subject_list = load_student_subjects(cursor, session["student_id"])
+
+        cursor.execute(
+            """SELECT p.id, p.subject_id, s.subject_name, p.study_date,
+                      TIME_FORMAT(p.start_time, '%H:%i') AS start_time,
+                      p.duration_minutes, p.priority, p.notes
+               FROM study_plans p
+               JOIN subjects s ON s.id = p.subject_id AND s.student_id = p.student_id
+               WHERE p.id = %s AND p.student_id = %s""",
+            (plan_id, session["student_id"])
+        )
+        editing = cursor.fetchone()
+        if not editing:
+            return redirect(url_for("study_planner", message="Study session not found."))
+
+        if request.method == "POST":
+            values, error = valid_study_plan_form(request.form, cursor, session["student_id"])
+            if values:
+                cursor.execute(
+                    """UPDATE study_plans
+                       SET subject_id = %s, study_date = %s, start_time = %s,
+                           duration_minutes = %s, priority = %s, notes = %s
+                       WHERE id = %s AND student_id = %s""",
+                    (values["subject_id"], values["study_date"], values["start_time"],
+                     values["duration_minutes"], values["priority"], values["notes"],
+                     plan_id, session["student_id"])
+                )
+                connection.commit()
+                return redirect(url_for("study_planner", message="Study session updated successfully."))
+
+        cursor.execute(
+            """SELECT p.id, p.subject_id, s.subject_name, p.study_date,
+                      TIME_FORMAT(p.start_time, '%H:%i') AS start_time,
+                      p.duration_minutes, p.priority, p.notes
+               FROM study_plans p
+               JOIN subjects s ON s.id = p.subject_id AND s.student_id = p.student_id
+               WHERE p.student_id = %s
+               ORDER BY p.study_date ASC, p.start_time ASC, p.id DESC""",
+            (session["student_id"],)
+        )
+        plan_list = cursor.fetchall()
+    except mysql.connector.Error:
+        error = "Could not load or update this study session. Check your MySQL connection."
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.is_connected():
+            connection.close()
+
+    return render_template(
+        "study_planner.html", subjects=subject_list, plans=plan_list,
+        message=message, error=error, editing=editing, today=date.today().isoformat()
+    )
+
+
+@app.route("/study-planner/<int:plan_id>/delete", methods=["POST"])
+def delete_study_plan(plan_id):
+    if "student_id" not in session:
+        return redirect(url_for("login", message="Please sign in to use the study planner."))
+
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        ensure_study_plans_table(cursor)
+        cursor.execute(
+            "DELETE FROM study_plans WHERE id = %s AND student_id = %s",
+            (plan_id, session["student_id"])
+        )
+        connection.commit()
+        message = "Study session deleted successfully." if cursor.rowcount else "Study session not found."
+    except mysql.connector.Error:
+        message = "Could not delete the study session. Check your MySQL connection."
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.is_connected():
+            connection.close()
+    return redirect(url_for("study_planner", message=message))
+
+
+
+
+# =========================
+# DAILY TASKS
+# =========================
+
+def ensure_tasks_table(cursor):
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS study_tasks (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            student_id INT NOT NULL,
+            subject_id INT NULL,
+            title VARCHAR(150) NOT NULL,
+            due_date DATE NOT NULL,
+            priority VARCHAR(10) NOT NULL DEFAULT 'Medium',
+            notes VARCHAR(500) NULL,
+            is_completed TINYINT(1) NOT NULL DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_study_tasks_student_id (student_id),
+            INDEX idx_study_tasks_subject_id (subject_id)
+        )
+    """)
+
+
+@app.route("/tasks", methods=["GET", "POST"])
+def daily_tasks():
+    if "student_id" not in session:
+        return redirect(url_for("login", message="Please sign in to manage your tasks."))
+
+    from datetime import date
+    message = request.args.get("message", "")
+    error = ""
+    subjects = []
+    tasks = []
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        ensure_subjects_table(cursor)
+        ensure_tasks_table(cursor)
+
+        if request.method == "POST":
+            title = request.form.get("title", "").strip()
+            subject_raw = request.form.get("subject_id", "").strip()
+            due_date_raw = request.form.get("due_date", "").strip()
+            priority = request.form.get("priority", "Medium").strip()
+            notes = request.form.get("notes", "").strip()
+
+            if not title:
+                error = "Please enter a task title."
+            elif len(title) > 150:
+                error = "Task title must be 150 characters or fewer."
+            elif priority not in ("High", "Medium", "Low"):
+                error = "Please select a valid priority."
+            elif len(notes) > 500:
+                error = "Notes must be 500 characters or fewer."
+            else:
+                try:
+                    parsed_due_date = date.fromisoformat(due_date_raw)
+                except ValueError:
+                    parsed_due_date = None
+
+                subject_id = None
+                if subject_raw:
+                    if not subject_raw.isdigit():
+                        error = "Please choose a valid subject."
+                    else:
+                        subject_id = int(subject_raw)
+                        cursor.execute(
+                            "SELECT id FROM subjects WHERE id = %s AND student_id = %s",
+                            (subject_id, session["student_id"])
+                        )
+                        if cursor.fetchone() is None:
+                            error = "Please choose one of your own subjects."
+
+                if not error and parsed_due_date is None:
+                    error = "Please choose a valid due date."
+
+                if not error:
+                    cursor.execute(
+                        """INSERT INTO study_tasks
+                           (student_id, subject_id, title, due_date, priority, notes)
+                           VALUES (%s, %s, %s, %s, %s, %s)""",
+                        (session["student_id"], subject_id, title, parsed_due_date.isoformat(),
+                         priority, notes or None)
+                    )
+                    connection.commit()
+                    return redirect(url_for("daily_tasks", message="Task added successfully."))
+
+        cursor.execute(
+            "SELECT id, subject_name FROM subjects WHERE student_id = %s ORDER BY subject_name",
+            (session["student_id"],)
+        )
+        subjects = cursor.fetchall()
+
+        cursor.execute(
+            """SELECT t.id, t.title, t.due_date, t.priority, t.notes, t.is_completed,
+                      s.subject_name
+               FROM study_tasks t
+               LEFT JOIN subjects s ON s.id = t.subject_id AND s.student_id = t.student_id
+               WHERE t.student_id = %s
+               ORDER BY t.is_completed ASC, t.due_date ASC, FIELD(t.priority, 'High', 'Medium', 'Low'), t.id DESC""",
+            (session["student_id"],)
+        )
+        tasks = cursor.fetchall()
+        for task in tasks:
+            if task.get("due_date"):
+                task["due_date"] = task["due_date"].strftime("%d-%m-%Y")
+
+    except mysql.connector.Error:
+        error = "Could not access the tasks database. Check MySQL and try again."
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.is_connected():
+            connection.close()
+
+    completed_count = sum(1 for task in tasks if task["is_completed"])
+    total_count = len(tasks)
+    return render_template(
+        "daily_tasks.html", subjects=subjects, tasks=tasks, message=message, error=error,
+        today=date.today().isoformat(), total_count=total_count,
+        completed_count=completed_count, pending_count=total_count-completed_count
+    )
+
+
+@app.route("/tasks/<int:task_id>/edit", methods=["GET", "POST"])
+def edit_task(task_id):
+    if "student_id" not in session:
+        return redirect(url_for("login", message="Please sign in to manage your tasks."))
+    from datetime import date
+    connection = None
+    cursor = None
+    error = ""
+    task = None
+    subjects = []
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        ensure_subjects_table(cursor)
+        ensure_tasks_table(cursor)
+        cursor.execute("SELECT id, subject_name FROM subjects WHERE student_id = %s ORDER BY subject_name", (session["student_id"],))
+        subjects = cursor.fetchall()
+        cursor.execute("SELECT id, subject_id, title, due_date, priority, notes FROM study_tasks WHERE id = %s AND student_id = %s", (task_id, session["student_id"]))
+        task = cursor.fetchone()
+        if task is None:
+            return redirect(url_for("daily_tasks", message="Task not found."))
+        if request.method == "POST":
+            title = request.form.get("title", "").strip()
+            subject_raw = request.form.get("subject_id", "").strip()
+            due_date_raw = request.form.get("due_date", "").strip()
+            priority = request.form.get("priority", "Medium").strip()
+            notes = request.form.get("notes", "").strip()
+            subject_id = None
+            if not title:
+                error = "Please enter a task title."
+            elif len(title) > 150:
+                error = "Task title must be 150 characters or fewer."
+            elif priority not in ("High", "Medium", "Low"):
+                error = "Please select a valid priority."
+            elif len(notes) > 500:
+                error = "Notes must be 500 characters or fewer."
+            else:
+                try:
+                    parsed_due_date = date.fromisoformat(due_date_raw)
+                except ValueError:
+                    parsed_due_date = None
+                if subject_raw:
+                    if not subject_raw.isdigit():
+                        error = "Please choose a valid subject."
+                    else:
+                        subject_id = int(subject_raw)
+                        cursor.execute("SELECT id FROM subjects WHERE id = %s AND student_id = %s", (subject_id, session["student_id"]))
+                        if cursor.fetchone() is None:
+                            error = "Please choose one of your own subjects."
+                if not error and parsed_due_date is None:
+                    error = "Please choose a valid due date."
+                if not error:
+                    cursor.execute("""UPDATE study_tasks SET subject_id = %s, title = %s, due_date = %s,
+                                      priority = %s, notes = %s WHERE id = %s AND student_id = %s""",
+                                   (subject_id, title, parsed_due_date.isoformat(), priority, notes or None, task_id, session["student_id"]))
+                    connection.commit()
+                    return redirect(url_for("daily_tasks", message="Task updated successfully."))
+                task.update({"title": title, "subject_id": subject_id, "due_date": due_date_raw, "priority": priority, "notes": notes})
+        if task.get("due_date") and not isinstance(task["due_date"], str):
+            task["due_date"] = task["due_date"].isoformat()
+    except mysql.connector.Error:
+        error = "Could not access the tasks database. Check MySQL and try again."
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.is_connected():
+            connection.close()
+    if task is None:
+        return redirect(url_for("daily_tasks", message="Could not load that task."))
+    return render_template("edit_task.html", task=task, subjects=subjects, error=error)
+
+
+@app.route("/tasks/<int:task_id>/toggle", methods=["POST"])
+def toggle_task(task_id):
+    if "student_id" not in session:
+        return redirect(url_for("login", message="Please sign in to manage your tasks."))
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        ensure_tasks_table(cursor)
+        cursor.execute(
+            """UPDATE study_tasks SET is_completed = 1 - is_completed
+               WHERE id = %s AND student_id = %s""",
+            (task_id, session["student_id"])
+        )
+        connection.commit()
+        message = "Task status updated." if cursor.rowcount else "Task not found."
+    except mysql.connector.Error:
+        message = "Could not update this task. Check your MySQL connection."
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.is_connected():
+            connection.close()
+    return redirect(url_for("daily_tasks", message=message))
+
+
+@app.route("/tasks/<int:task_id>/delete", methods=["POST"])
+def delete_task(task_id):
+    if "student_id" not in session:
+        return redirect(url_for("login", message="Please sign in to manage your tasks."))
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        ensure_tasks_table(cursor)
+        cursor.execute(
+            "DELETE FROM study_tasks WHERE id = %s AND student_id = %s",
+            (task_id, session["student_id"])
+        )
+        connection.commit()
+        message = "Task deleted successfully." if cursor.rowcount else "Task not found."
+    except mysql.connector.Error:
+        message = "Could not delete this task. Check your MySQL connection."
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.is_connected():
+            connection.close()
+    return redirect(url_for("daily_tasks", message=message))
+
+
+# =========================
+# AI STUDY PLAN GENERATOR
+# This version uses a transparent rule-based planner (no external API needed).
+# =========================
+
+@app.route("/ai-study-plan", methods=["GET", "POST"])
+def ai_study_plan():
+    if "student_id" not in session:
+        return redirect(url_for("login", message="Please sign in to generate a study plan."))
+
+    from datetime import date, datetime, timedelta
+    student_id = session["student_id"]
+    today = date.today()
+    message = request.args.get("message", "")
+    error = ""
+    subjects = []
+    generated_plan = []
+    daily_hours = "3"
+    start_date_value = today.isoformat()
+    start_time_value = "09:00"
+    exam_date_value = ""
+    priority_subject_id = 0
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        ensure_subjects_table(cursor)
+        ensure_study_plans_table(cursor)
+        connection.commit()
+        subjects = load_student_subjects(cursor, student_id)
+
+        if request.method == "POST":
+            daily_hours = request.form.get("daily_hours", "3").strip()
+            start_date_value = request.form.get("start_date", today.isoformat()).strip()
+            start_time_value = request.form.get("start_time", "09:00").strip()
+            exam_date_value = request.form.get("exam_date", "").strip()
+            try:
+                hours = float(daily_hours)
+                plan_start = date.fromisoformat(start_date_value)
+                start_clock = datetime.strptime(start_time_value, "%H:%M").time()
+                priority_subject_id = int(request.form.get("priority_subject_id", "0"))
+                if not 1 <= hours <= 12:
+                    raise ValueError("Choose between 1 and 12 study hours per day.")
+                if plan_start < today:
+                    raise ValueError("Start date cannot be in the past.")
+                if exam_date_value:
+                    exam_date = date.fromisoformat(exam_date_value)
+                    if exam_date < plan_start:
+                        raise ValueError("Exam date must be on or after the start date.")
+                    number_of_days = min(7, (exam_date - plan_start).days + 1)
+                else:
+                    number_of_days = 7
+                if priority_subject_id and not any(int(item["id"]) == priority_subject_id for item in subjects):
+                    raise ValueError("Please choose one of your own saved subjects.")
+                if not subjects:
+                    raise ValueError("Add at least one subject before generating a plan.")
+
+                # Prioritized subject receives 1.5x weight; remaining time is shared fairly.
+                weights = [1.0] * len(subjects)
+                if priority_subject_id:
+                    for idx, subject in enumerate(subjects):
+                        if int(subject["id"]) == priority_subject_id:
+                            weights[idx] = 1.5
+                total_weight = sum(weights)
+                total_minutes = int(hours * 60)
+                if start_clock.hour * 60 + start_clock.minute + total_minutes + max(0, len(subjects) - 1) * 10 > 24 * 60:
+                    raise ValueError("The selected start time is too late for this study duration. Choose an earlier start time.")
+                # Keep each subject's allocation at least 15 minutes when possible.
+                allocations = [int(total_minutes * weight / total_weight) for weight in weights]
+                for idx in range(total_minutes - sum(allocations)):
+                    allocations[idx % len(allocations)] += 1
+                if len(subjects) > total_minutes // 15:
+                    raise ValueError("You have too many subjects for the selected daily hours. Increase study hours or reduce your subjects.")
+                allocations = [max(15, value) for value in allocations]
+                # Correct rounding/minimum adjustments so total time does not exceed daily availability.
+                while sum(allocations) > total_minutes:
+                    candidates = [i for i, value in enumerate(allocations) if value > 15]
+                    if not candidates:
+                        break
+                    i = max(candidates, key=lambda n: allocations[n])
+                    allocations[i] -= 1
+
+                # Replace prior AI-generated sessions by default. The checkbox is checked
+                # in the form; manual sessions are preserved because their notes do not
+                # start with this marker. This prevents old AI schedules accumulating.
+                # Always replace the previous generated plan so old repeated sessions
+                # cannot remain alongside the new no-repeat schedule. Manual sessions
+                # are preserved because they use different notes.
+                replace_existing = True
+                cursor.execute(
+                    "DELETE FROM study_plans WHERE student_id = %s AND notes LIKE %s",
+                    (student_id, "Generated study plan%")
+                )
+
+                # Generate each subject only ONCE in this plan. Spread subjects across
+                # the available plan days; if there are more subjects than days, place
+                # additional unique subjects later in the same day with a 10-minute break.
+                # No subject is repeated on a later day, and existing matching generated
+                # sessions are skipped when replacement is unchecked.
+                seen_subjects = set()
+                day_next_minutes = {}
+                for idx, subject in enumerate(subjects):
+                    subject_id = int(subject["id"])
+                    if subject_id in seen_subjects:
+                        continue
+
+                    day_offset = idx % number_of_days
+                    plan_day = plan_start + timedelta(days=day_offset)
+                    current_minutes = day_next_minutes.get(
+                        plan_day.isoformat(), start_clock.hour * 60 + start_clock.minute
+                    )
+                    duration = allocations[idx]
+                    session_time = (
+                        datetime.combine(plan_day, datetime.min.time())
+                        + timedelta(minutes=current_minutes)
+                    ).time()
+                    priority = "High" if subject_id == priority_subject_id and priority_subject_id else "Medium"
+                    note = "Generated study plan" + (" — prioritized subject" if priority == "High" else "")
+                    session_time_value = session_time.strftime("%H:%M:%S")
+
+                    if not replace_existing:
+                        cursor.execute(
+                            """SELECT id FROM study_plans
+                               WHERE student_id = %s AND subject_id = %s
+                                 AND study_date = %s AND notes LIKE %s LIMIT 1""",
+                            (student_id, subject_id, plan_day, "Generated study plan%")
+                        )
+                        if cursor.fetchone():
+                            seen_subjects.add(subject_id)
+                            day_next_minutes[plan_day.isoformat()] = current_minutes + duration + 10
+                            continue
+
+                    cursor.execute(
+                        """INSERT INTO study_plans
+                           (student_id, subject_id, study_date, start_time, duration_minutes, priority, notes)
+                           VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                        (student_id, subject_id, plan_day, session_time_value, duration, priority, note)
+                    )
+                    seen_subjects.add(subject_id)
+                    generated_plan.append({
+                        "date": plan_day.strftime("%d %b %Y"),
+                        "time": session_time.strftime("%I:%M %p"),
+                        "subject": subject["subject_name"],
+                        "duration": duration,
+                        "priority": priority,
+                    })
+                    # Keep sessions on the same date from overlapping.
+                    day_next_minutes[plan_day.isoformat()] = current_minutes + duration + 10
+                connection.commit()
+                message = (
+                    f"Your personalized study plan was saved with {len(generated_plan)} new session(s). "
+                    + "Previous AI-generated sessions were replaced; manually added sessions were kept. Each subject appears only once in the new plan."
+                )
+            except (ValueError, TypeError) as validation_error:
+                connection.rollback()
+                error = str(validation_error) or "Please check the form values and try again."
+            except mysql.connector.Error:
+                connection.rollback()
+                error = "Could not save the study plan. Check your MySQL connection and try again."
+    except mysql.connector.Error:
+        error = "Could not access the study planner database. Check that MySQL is running and try again."
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.is_connected():
+            connection.close()
+
+    return render_template(
+        "ai_study_plan.html",
+        subjects=subjects,
+        generated_plan=generated_plan,
+        message=message,
+        error=error,
+        daily_hours=daily_hours,
+        start_date=start_date_value,
+        start_time=start_time_value,
+        exam_date=exam_date_value,
+        priority_subject_id=priority_subject_id,
+        today=today.isoformat(),
+    )
+
+
+# =========================
+# AI STUDY ASSISTANT
+# =========================
+
+@app.route("/ai-assistant", methods=["GET", "POST"])
+def ai_assistant():
+    """Student-only AI assistant powered by the Gemini Developer API."""
+    if "student_id" not in session:
+        if request.method == "POST":
+            return {"error": "Your session has expired. Please sign in again."}, 401
+        return redirect(url_for("login", message="Please sign in to use the AI Study Assistant."))
+
+    if request.method == "GET":
+        return render_template(
+            "ai_assistant.html",
+            student_name=session.get("student_name", "Student")
+        )
+
+    # Load .env if python-dotenv is installed; environment variables still work without it.
+    try:
+        from dotenv import load_dotenv
+        load_dotenv()
+    except ImportError:
+        pass
+
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        app.logger.error("GEMINI_API_KEY is not configured.")
+        return {
+            "error": "Gemini API key is missing. Configure GEMINI_API_KEY in your environment or .env file."
+        }, 503
+
+    payload = request.get_json(silent=True) or {}
+    messages = payload.get("messages", [])
+    if not isinstance(messages, list):
+        return {"error": "Invalid chat message format."}, 400
+
+    system_instruction = (
+        "You are AI StudyMate, a friendly, patient, accurate study assistant. "
+        "Answer the student's actual question directly. Explain concepts step by step, "
+        "use simple language and examples, and format longer answers with headings or bullets. "
+        "For math/science, show the reasoning and final answer. For quizzes, include an answer key. "
+        "Format Markdown carefully: put every heading, numbered item, and bullet on its own line. "
+        "Use blank lines between sections. Do not place an entire answer in one paragraph. "
+        "For equations and scientific formulas, use readable plain text such as 'Carbon dioxide + water + sunlight -> glucose + oxygen'. "
+        "Do not use LaTeX commands, \text{}, $$ delimiters, or raw math markup. "
+        "If the question is ambiguous, ask a short clarifying question. Do not invent facts. "
+        "The student may use English or Malayalam; reply in the language used by the student."
+    )
+
+    contents = []
+    for item in messages[-12:]:
+        if not isinstance(item, dict):
+            continue
+        role = item.get("role")
+        content = item.get("content", "")
+        if role not in ("user", "assistant") or not isinstance(content, str) or not content.strip():
+            continue
+        mapped_role = "user" if role == "user" else "model"
+        # Gemini requires conversation turns to alternate; skip repeated same-role turns.
+        if contents and contents[-1]["role"] == mapped_role:
+            if mapped_role == "user":
+                contents[-1]["parts"][0]["text"] += "\n\n" + content[:4000]
+            else:
+                contents[-1]["parts"][0]["text"] += "\n\n" + content[:4000]
+            continue
+        contents.append({"role": mapped_role, "parts": [{"text": content[:4000]}]})
+
+    if not contents or contents[-1]["role"] != "user":
+        return {"error": "Please enter a study question before sending."}, 400
+
+    # You can override this from the environment if Google changes model availability.
+    # Use a widely supported Gemini model by default.
+    # The .env setting overrides this default. Use the bare model ID only.
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.7-flash").strip() or "gemini-3.7-flash"
+    if model.upper().startswith("GEMINI_MODEL="):
+        model = model.split("=", 1)[1].strip()
+    model = model.removeprefix("models/").strip().strip('"').strip("'")
+    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    request_body = json.dumps({
+        "systemInstruction": {"parts": [{"text": system_instruction}]},
+        "contents": contents,
+        "generationConfig": {
+            "temperature": 0.5,
+            "maxOutputTokens": 1200
+        }
+    }).encode("utf-8")
+
+    req = urllib.request.Request(
+        endpoint,
+        data=request_body,
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": api_key
+        },
+        method="POST"
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=60) as response:
+            result = json.loads(response.read().decode("utf-8"))
+
+        candidates = result.get("candidates") or []
+        if not candidates:
+            prompt_feedback = result.get("promptFeedback", {})
+            block_reason = prompt_feedback.get("blockReason")
+            if block_reason:
+                return {"error": f"Gemini blocked this prompt ({block_reason}). Try rephrasing your question."}, 502
+            return {"error": "Gemini returned no answer. Please rephrase the question and try again."}, 502
+
+        parts = candidates[0].get("content", {}).get("parts", [])
+        reply = "\n".join(
+            part.get("text", "") for part in parts
+            if isinstance(part, dict) and isinstance(part.get("text", ""), str)
+        ).strip()
+        if not reply:
+            finish_reason = candidates[0].get("finishReason", "unknown")
+            app.logger.warning("Gemini response had no text; finishReason=%s", finish_reason)
+            return {"error": "Gemini did not return text for this response. Please try a different question."}, 502
+        return {"reply": reply}
+
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:1200]
+        # Log the provider's response for debugging; never log the API key.
+        app.logger.error("Gemini API HTTP %s for model %s: %s", exc.code, model, detail)
+        try:
+            parsed = json.loads(detail)
+            api_message = parsed.get("error", {}).get("message", "")
+        except (ValueError, AttributeError):
+            api_message = ""
+
+        if exc.code == 400:
+            app.logger.error("Gemini 400 details: %s", api_message or detail)
+            return {"error": "Gemini rejected the request (400). Check the GEMINI_MODEL value in your .env file and the Flask terminal for details."}, 502
+        if exc.code in (401, 403):
+            return {"error": "Gemini API key is invalid or does not have access. Create a fresh key in Google AI Studio and make sure it is restricted to the Gemini API."}, 502
+        if exc.code == 404:
+            return {"error": f"Gemini model '{model}' was not found or is unavailable for this key. Check available models in Google AI Studio, then set GEMINI_MODEL to an available model. API says: {api_message[:220]}"}, 502
+        if exc.code == 429:
+            return {"error": "Gemini rate limit/quota reached. Wait a little and try again, or check model quota in Google AI Studio."}, 429
+        if exc.code == 503:
+            return {"error": "Gemini is temporarily busy (HTTP 503). Wait 30–60 seconds and retry; your project code is still running."}, 503
+        return {"error": f"Gemini API returned HTTP {exc.code}. Check the Flask terminal for details."}, 502
+
+    except (urllib.error.URLError, TimeoutError) as exc:
+        app.logger.error("Could not reach Gemini API: %s", exc)
+        return {"error": "Could not connect to Gemini. Check your internet connection and try again."}, 502
+    except (ValueError, KeyError, IndexError, TypeError) as exc:
+        app.logger.exception("Unexpected Gemini response: %s", exc)
+        return {"error": "Gemini returned an unexpected response. Check the Flask terminal and try again."}, 502
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login", message="You have been logged out successfully."))
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    error = ""
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        if not name or not email or not password:
+            error = "Please complete every field."
+        elif len(password) < 8:
+            error = "Password must contain at least 8 characters."
+        else:
+            connection = None
+            cursor = None
+            try:
+                connection = get_db_connection()
+                cursor = connection.cursor()
+                password_hash = generate_password_hash(password)
+                cursor.execute(
+                    "INSERT INTO students (name, email, password_hash) VALUES (%s, %s, %s)",
+                    (name, email, password_hash)
+                )
+                connection.commit()
+                return redirect(url_for("login", message="Account created successfully. Please sign in."))
+            except mysql.connector.IntegrityError:
+                error = "This email is already registered. Please sign in instead."
+            except mysql.connector.Error:
+                error = "Could not save your account. Check that MySQL is running and the students table exists."
+            finally:
+                if cursor is not None:
+                    cursor.close()
+                if connection is not None and connection.is_connected():
+                    connection.close()
+
+    return render_template("register.html", error=error)
 
 
 # =========================

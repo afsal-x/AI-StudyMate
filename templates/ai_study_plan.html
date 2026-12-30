@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Study Plan | AI StudyMate</title>
+<style>
+* { box-sizing:border-box; margin:0; padding:0; font-family:Inter,Arial,sans-serif; }
+body { min-height:100vh; background:#070811; color:#f7f7ff; }
+.bg { position:fixed; inset:0; z-index:-1; background:radial-gradient(circle at 8% 0%,rgba(108,76,255,.24),transparent 34%),radial-gradient(circle at 100% 100%,rgba(0,200,255,.12),transparent 30%); }
+nav { display:flex; justify-content:space-between; align-items:center; padding:20px 5%; border-bottom:1px solid rgba(255,255,255,.09); }
+.logo { color:#b3a4ff; font-weight:800; letter-spacing:1.5px; }
+a { color:inherit; text-decoration:none; }
+.btn { display:inline-block; border:1px solid rgba(255,255,255,.15); background:rgba(255,255,255,.06); color:white; padding:10px 15px; border-radius:10px; cursor:pointer; }
+main { max-width:1120px; margin:auto; padding:38px 24px 70px; }
+.eyebrow { color:#a997ff; font-size:12px; font-weight:800; letter-spacing:3px; margin-bottom:12px; }
+h1 { font-size:clamp(30px,4vw,44px); letter-spacing:-1px; margin-bottom:10px; }
+.subtitle { color:#9ba0b7; line-height:1.7; margin-bottom:24px; }
+.card { padding:26px; margin:18px 0; background:rgba(18,19,34,.88); border:1px solid rgba(255,255,255,.1); border-radius:20px; }
+h2 { font-size:22px; margin-bottom:18px; }
+.form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+label { display:block; color:#b6bad0; font-size:14px; margin-bottom:8px; }
+input,select { width:100%; padding:13px 14px; background:#0a0b16; color:white; border:1px solid #34364c; border-radius:12px; outline:none; }
+input:focus,select:focus { border-color:#8870ff; }
+.hint { color:#9297af; font-size:13px; line-height:1.6; margin-top:14px; }
+.primary { border:0; background:linear-gradient(100deg,#7558ff,#288cff); color:white; font-weight:700; padding:13px 20px; border-radius:12px; cursor:pointer; margin-top:20px; }
+.message { padding:14px 16px; border-radius:12px; margin:16px 0; background:rgba(110,85,255,.12); color:#d7d1ff; }
+.error { background:rgba(255,65,100,.1); color:#ffb6c4; }
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; min-width:580px; }
+th,td { text-align:left; padding:14px 12px; border-bottom:1px solid rgba(255,255,255,.09); }
+th { color:#b6a8ff; font-size:13px; }
+td { color:#d8daea; font-size:14px; }
+.badge { display:inline-block; padding:5px 9px; border-radius:8px; background:rgba(117,88,255,.16); color:#c9beff; font-size:12px; }
+@media(max-width:680px) { main { padding:30px 5%; } .form-grid { grid-template-columns:1fr; } nav { padding:18px 5%; } }
+</style>
+</head>
+<body><div class="bg"></div>
+<nav><div class="logo">✦ AI STUDYMATE</div><a class="btn" href="{{ url_for('dashboard') }}">← Dashboard</a></nav>
+<main>
+  <div class="eyebrow">PERSONALIZED LEARNING</div>
+  <h1>AI Study Plan Generator</h1>
+  <p class="subtitle">Create a practical 7-day timetable using your saved subjects, available time, and the subject you want to prioritize.</p>
+  {% if message %}<div class="message">{{ message }}</div>{% endif %}
+  {% if error %}<div class="message error">{{ error }}</div>{% endif %}
+  {% if not subjects %}
+    <div class="card"><h2>Add subjects first</h2><p class="subtitle">Add at least one subject before generating a study plan.</p><a class="btn" href="{{ url_for('subjects') }}">Manage Subjects →</a></div>
+  {% else %}
+  <section class="card">
+    <h2>Tell us about your study routine</h2>
+    <form method="POST" action="{{ url_for('ai_study_plan') }}">
+      <div class="form-grid">
+        <div><label for="daily_hours">Study hours per day</label><input id="daily_hours" name="daily_hours" type="number" min="1" max="12" step="0.5" value="{{ daily_hours }}" required></div>
+        <div><label for="start_date">Start date</label><input id="start_date" name="start_date" type="date" value="{{ start_date }}" min="{{ today }}" required></div>
+        <div><label for="start_time">Preferred start time</label><input id="start_time" name="start_time" type="time" value="{{ start_time }}" required></div>
+        <div><label for="priority_subject_id">Subject to prioritize</label><select id="priority_subject_id" name="priority_subject_id"><option value="0">Give all subjects equal time</option>{% for subject in subjects %}<option value="{{ subject.id }}" {% if priority_subject_id == subject.id %}selected{% endif %}>{{ subject.subject_name }}</option>{% endfor %}</select></div>
+        <div><label for="exam_date">Exam date (optional)</label><input id="exam_date" name="exam_date" type="date" value="{{ exam_date }}" min="{{ start_date }}"></div>
+      </div>
+      <div class="hint" style="margin:18px 0"><strong>Repeat prevention is enabled:</strong> generating a new plan automatically replaces the previous AI-generated sessions. Study sessions you added manually will be kept, and each saved subject appears only once in the new plan.</div>
+      <p class="hint">The generator creates a plan for up to 7 days (or until the exam date if sooner). Each saved subject is scheduled only once in this generated plan, so subjects will not repeat on later days. The prioritized subject gets a larger share of study time. Sessions are saved to your Study Planner.</p>
+      <button class="primary" type="submit">Generate &amp; Save Study Plan ✦</button>
+    </form>
+  </section>
+  {% endif %}
+  {% if generated_plan %}
+  <section class="card">
+    <h2>Your generated timetable</h2>
+    <p class="subtitle">{{ generated_plan|length }} study session(s) saved successfully. You can view or edit them in Study Planner.</p>
+    <div class="table-wrap"><table><thead><tr><th>Date</th><th>Start time</th><th>Subject</th><th>Duration</th><th>Priority</th></tr></thead><tbody>
+    {% for item in generated_plan %}<tr><td>{{ item.date }}</td><td>{{ item.time }}</td><td>{{ item.subject }}</td><td>{{ item.duration }} min</td><td><span class="badge">{{ item.priority }}</span></td></tr>{% endfor %}
+    </tbody></table></div>
+    <p style="margin-top:20px"><a class="btn" href="{{ url_for('study_planner') }}">Open Study Planner →</a></p>
+  </section>
+  {% endif %}
+  <p class="hint">Note: this starter version uses rule-based scheduling and does not call an external AI service. An AI API can be connected later for more advanced recommendations.</p>
+</main></body></html>
