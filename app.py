@@ -12,10 +12,10 @@ app.secret_key = os.environ.get("FLASK_SECRET_KEY", "ai-studymate-dev-key-change
 
 def get_db_connection():
     return mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="afsal@root9539",
-        database="ai_studymate"
+        host=os.getenv("DB_HOST"),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        database=os.getenv("DB_NAME")
     )
 
 # =========================
