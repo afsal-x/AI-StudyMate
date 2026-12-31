@@ -1096,8 +1096,9 @@ def register():
                 return redirect(url_for("login", message="Account created successfully. Please sign in."))
             except mysql.connector.IntegrityError:
                 error = "This email is already registered. Please sign in instead."
-            except mysql.connector.Error:
-                error = "Could not save your account. Check that MySQL is running and the students table exists."
+            except mysql.connector.Error as e:
+                print("REGISTRATION DATABASE ERROR:", e)
+                error = "Could not save your account. Please check the database."
             finally:
                 if cursor is not None:
                     cursor.close()
